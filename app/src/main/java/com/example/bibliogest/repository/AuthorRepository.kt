@@ -1,16 +1,12 @@
 package com.example.bibliogest.repository
 
-import com.example.bibliogest.database.AuthorDao
 import com.example.bibliogest.database.Author
-import kotlinx.coroutines.flow.Flow
+import com.example.bibliogest.database.AuthorDao
 
 class AuthorRepository(private val authorDao: AuthorDao) {
 
-    fun getAllAuthors(): Flow<List<Author>> {
-        return authorDao.getAllAuthors()
-    }
-
-    suspend fun insertAuthor(author: Author) {
-        authorDao.insert(author)
+    // Ajouter un nouvel auteur
+    suspend fun insertAuthor(author: Author): Long {
+        return authorDao.insertAuthor(author)
     }
 }

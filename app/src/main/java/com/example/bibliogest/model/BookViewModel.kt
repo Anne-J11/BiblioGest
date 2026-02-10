@@ -3,22 +3,20 @@ package com.example.bibliogest.model
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bibliogest.database.BiblioDatabase
 import com.example.bibliogest.database.Book
-import com.example.bibliogest.database.Database
 import com.example.bibliogest.repository.BookRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-
 class BookViewModel(application: Application) : AndroidViewModel(application) {
-    private val bookDao = Database.getDatabase(application).bookDao()
+    private val bookDao = BiblioDatabase.getDatabase(application).bookDao()
     private val repository = BookRepository(bookDao)
 
     // Flux de données pour tous les livres
     private val _books: MutableStateFlow<List<Book>> = MutableStateFlow(emptyList())
     val books: StateFlow<List<Book>> = _books
-
 
     init {
         loadBooks()

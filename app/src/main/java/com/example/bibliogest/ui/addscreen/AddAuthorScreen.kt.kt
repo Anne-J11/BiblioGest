@@ -7,37 +7,40 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bibliogest.database.Author
 import com.example.bibliogest.model.AuthorViewModel
 import com.example.bibliogest.ui.components.BasicInputField
-import com.example.bibliogest.ui.theme.BiblioGestTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditAuthorScreen(
+    bookId: Int,
+    initialAuthorName: String = "",  // Nom pré-rempli depuis AddBookScreen
     viewModel: AuthorViewModel,
-    onBackClick: () -> Unit,
-    bookId: Int
+    onBackClick: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
 
+    // États pour les champs du formulaire
     var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf(initialAuthorName) }
+    var lastName by remember { mutableStateOf(initialAuthorName) }  // Pré-rempli
 
+    // États pour la validation
     var firstNameError by remember { mutableStateOf(false) }
-    var lastNameError by remember { mutableState of(false) }
+    var lastNameError by remember { mutableStateOf(false) }
 
     val snackbar = remember { SnackbarHostState() }
 
+    // Fonction pour valider le formulaire
     fun validForm(): Boolean {
         firstNameError = firstName.isBlank()
         lastNameError = lastName.isBlank()
         return !firstNameError && !lastNameError
     }
 
+    // Fonction pour sauvegarder l'auteur
     fun saveAuthor() {
         if (!validForm()) {
             return
@@ -48,8 +51,12 @@ fun AddEditAuthorScreen(
             lastName = lastName
         )
 
-        viewModel.addAuthor(newAuthor)
-        onBackClick()
+        viewModel.addAuthor(newAuthor) {
+            coroutineScope.launch {
+                snackbar.showSnackbar("Auteur ajouté: $firstName $lastName")
+            }
+            onBackClick()
+        }
     }
 
     Scaffold(
@@ -70,100 +77,73 @@ fun AddEditAuthorScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { paddingValues ->
-        AuthorForm(
-            modifier = Modifier.padding(paddingValues),
-            firstName = firstName,
-            onFirstNameChange = { firstName = it },
-            lastName = lastName,
-            onLastNameChange = { lastName = it },
-            firstNameError = firstNameError,
-            lastNameError = lastNameError,
-            onSaveClick = { saveAuthor() },
-            onCancelClick = onBackClick
-        )
-    }
-}
-
-@Composable
-fun AuthorForm(
-    modifier: Modifier = Modifier,
-    firstName: String,
-    onFirstNameChange: (String) -> Unit,
-    lastName: String,
-    onLastNameChange: (String) -> Unit,
-    firstNameError: Boolean,
-    lastNameError: Boolean,
-    onSaveClick: () -> Unit,
-    onCancelClick: () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Informations de l'auteur",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-
-        BasicInputField(
-            value = firstName,
-            onValueChange = onFirstNameChange,
-            label = "Prénom (obligatoire)",
-            isError = firstNameError,
-            labelError = "Le prénom est obligatoire"
-        )
-
-        BasicInputField(
-            value = lastName,
-            onValueChange = onLastNameChange,
-            label = "Nom (obligatoire)",
-            isError = lastNameError,
-            labelError = "Le nom est obligatoire"
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedButton(
-                onClick = onCancelClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
+            // En-tête avec icône
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
             ) {
-                Text("Annuler")
+                Text(
+                    text = "✍️",
+                    style = MaterialTheme.typography.displayLarge
+                )
             }
 
-            Button(
-                onClick = onSaveClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp)
+            Text(
+                text = "Informations de l'auteur",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            // Champ Prénom
+            BasicInputField(
+                value = firstName,
+                onValueChange = { firstName = it },
+                label = "Prénom (obligatoire)",
+                isError = firstNameError,
+                labelError = "Le prénom est obligatoire"
+            )
+
+            // Champ Nom (pré-rempli)
+            BasicInputField(
+                value = lastName,
+                onValueChange = { lastName = it },
+                label = "Nom (obligatoire)",
+                isError = lastNameError,
+                labelError = "Le nom est obligatoire"
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Boutons d'action
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Sauvegarder")
+                OutlinedButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Text("Annuler")
+                }
+
+                Button(
+                    onClick = { saveAuthor() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp)
+                ) {
+                    Text("Sauvegarder")
+                }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun AuthorFormPreview() {
-    BiblioGestTheme {
-        AuthorForm(
-            firstName = "Victor",
-            onFirstNameChange = {},
-            lastName = "Hugo",
-            onLastNameChange = {},
-            firstNameError = false,
-            lastNameError = false,
-            onSaveClick = {},
-            onCancelClick = {}
-        )
     }
 }
