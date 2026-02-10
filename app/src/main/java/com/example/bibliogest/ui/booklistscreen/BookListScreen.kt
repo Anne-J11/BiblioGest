@@ -51,7 +51,7 @@ fun BookListScreen(
         }
     }) { paddingValues ->
         if (books.isEmpty()) {
-            EmptyView(paddingValues)
+            EmptyView("Aucun livre dans la bibliothèque.", paddingValues = PaddingValues())
         } else {
             // Afficher la liste des livres
             LazyColumn(
