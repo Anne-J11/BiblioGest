@@ -4,12 +4,10 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.example.bibliogest.database.Author
-import com.example.bibliogest.database.Book
 
 @Database(
     entities = [Book::class, Author::class],
-    version = 2,
+    version = 3,  // Version 3 pour ajouter la table authors
     exportSchema = false
 )
 abstract class BiblioDatabase : RoomDatabase() {
@@ -29,7 +27,7 @@ abstract class BiblioDatabase : RoomDatabase() {
                     BiblioDatabase::class.java,
                     NOM_BD
                 )
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration()  // Supprime et recrée la BDD
                     .build()
                 INSTANCE = instance
                 instance

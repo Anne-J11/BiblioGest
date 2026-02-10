@@ -10,11 +10,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.bibliogest.model.AuthorViewModel
 import com.example.bibliogest.model.BookViewModel
-import com.example.bibliogest.ui.addscreen.AddEditBookScreen
 import com.example.bibliogest.ui.addscreen.AddEditAuthorScreen
+import com.example.bibliogest.ui.addscreen.AddEditBookScreen
 import com.example.bibliogest.ui.bookdetailscreen.BookDetailScreen
 import com.example.bibliogest.ui.booklistscreen.BookListScreen
-
 
 // Routes de navigation
 const val BOOKS_ROUTE = "books"
@@ -37,7 +36,6 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
             BookListScreen(
                 viewModel = bookViewModel,
                 onBookClick = { bookId ->
-
                     navController.navigate("$BOOK_DETAIL_ROUTE/$bookId")
                 },
                 onAddClick = {
@@ -45,6 +43,7 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 }
             )
         }
+
         // Route: Ajout d'un livre
         composable(route = ADD_BOOK_ROUTE) {
             AddEditBookScreen(
@@ -52,8 +51,10 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 viewModel = bookViewModel,
             )
         }
+
         // Route: Modification d'un livre
-        composable(route = "$EDIT_BOOK_ROUTE/{bookId}",
+        composable(
+            route = "$EDIT_BOOK_ROUTE/{bookId}",
             arguments = listOf(
                 navArgument("bookId") { type = NavType.IntType }
             )
@@ -64,6 +65,7 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 viewModel = bookViewModel,
             )
         }
+
         // Écran détail d'un livre
         composable(
             route = "$BOOK_DETAIL_ROUTE/{bookId}",
@@ -72,27 +74,29 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
             )
         ) { backStackEntry ->
             val bookId = backStackEntry.arguments?.getInt("bookId") ?: 0
+
             BookDetailScreen(
                 bookId = bookId,
                 bookViewModel = bookViewModel,
-                authorViewModel = authorViewModel,
                 onBackClick = { navController.popBackStack() },
                 onEditClick = { bookId ->
                     navController.navigate("$EDIT_BOOK_ROUTE/$bookId")
                 },
                 onAddAuthorClick = { bookId, authorName ->
-                    // Navigation vers AddAuthorScreen avec bookId et nom pré-rempli
-                    navController.navigate("$ADD_AUTHOR_ROUTE/$bookId/$authorName")
+                    navController.navigate("$ADD_AUTHOR_ROUTE/$bookId?authorName=$authorName")
                 }
             )
         }
 
         // Route: Ajouter un auteur
         composable(
-            route = "$ADD_AUTHOR_ROUTE/{bookId}/{authorName}",
+            route = "$ADD_AUTHOR_ROUTE/{bookId}?authorName={authorName}",
             arguments = listOf(
                 navArgument("bookId") { type = NavType.IntType },
-                navArgument("authorName") { type = NavType.StringType }
+                navArgument("authorName") { 
+                    type = NavType.StringType
+                    nullable = true
+                }
             )
         ) { backStackEntry ->
             val bookId = backStackEntry.arguments?.getInt("bookId") ?: 0
@@ -100,11 +104,11 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
 
             AddEditAuthorScreen(
                 bookId = bookId,
-                initialAuthorName = authorName,  // ← Nom pré-rempli
-                viewModel = authorViewModel,
+                initialAuthorName = authorName,
+                authorViewModel = authorViewModel,
+                bookViewModel = bookViewModel, // <-- Ajout du BookViewModel
                 onBackClick = { navController.popBackStack() }
             )
         }
-
     }
 }
