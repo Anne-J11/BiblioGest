@@ -1,5 +1,4 @@
-package com.example.bibliogest.ui.addbookscreen
-
+package com.example.bibliogest.ui.addscreen
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,10 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +42,7 @@ import com.example.bibliogest.database.BookState
 import com.example.bibliogest.model.BookViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardOptions
 import com.example.bibliogest.ui.components.BasicInputField
 import com.example.bibliogest.ui.components.LoadingView
 import kotlinx.coroutines.launch
@@ -56,12 +56,13 @@ fun AddEditBookScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
-    // États pour les champs du formulaire - avec des valeurs par défaut plus appropriées
+    // États pour les champs du formulaire
     var title by remember { mutableStateOf("") }
     var author by remember { mutableStateOf("") }
     var publicationYear by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var state by remember { mutableStateOf(BookState.INCONNU) }
+    var isFavorite by remember { mutableStateOf(false) }
 
     var yearValue: Int? = null
 
@@ -73,12 +74,11 @@ fun AddEditBookScreen(
     var authorError by remember { mutableStateOf(false) }
     var yearError by remember { mutableStateOf(false) }
 
-
     val snackbar = remember { SnackbarHostState() }
 
     // Charger le livre si on est en mode édition
     LaunchedEffect(bookId) {
-        if (bookId != null && bookId > 0) {
+        if (bookId > 0) {
             isEditMode = true
             book = viewModel.getBookById(bookId)
             book?.let { loadedBook ->
@@ -87,12 +87,10 @@ fun AddEditBookScreen(
                 publicationYear = loadedBook.publicationYear?.toString() ?: ""
                 description = loadedBook.description ?: ""
                 state = loadedBook.state
+                isFavorite = loadedBook.isFavorite
             }
-
         }
     }
-
-
 
     // Fonction pour valider
     fun validForm(): Boolean {
@@ -109,6 +107,7 @@ fun AddEditBookScreen(
         if (author.isBlank()) {
             authorError = true
         }
+
         // Gérer l'année correctement
         yearValue = if (publicationYear.isBlank()) {
             null
@@ -127,12 +126,7 @@ fun AddEditBookScreen(
             }
         }
 
-        if (!titleError && !authorError && !yearError) {
-            return true;
-        }
-
-        return false
-
+        return !titleError && !authorError && !yearError
     }
 
     // Fonction sauvegarder le livre
@@ -142,99 +136,69 @@ fun AddEditBookScreen(
         }
 
         // Si tous les champs sont valides
-        val book = Book(
+        val newBook = Book(
             id = if (isEditMode) bookId else 0,
             title = title,
             author = author,
             publicationYear = yearValue,
             description = if (description.isBlank()) null else description,
-            state = state
+            state = state,
+            isFavorite = isFavorite
         )
 
         coroutineScope.launch {
-            if (isEditMode) {
-                println("DEBUG: Mise à jour du livre ID: $bookId")
-                try {
-                    viewModel.updateBook(book)
-                    snackbar.showSnackbar(message = "Mise à jour du livre: ${title}")
-                } catch (e: Exception) {
-                    snackbar.showSnackbar(message = "Erreur de mise à jour du livre: ${title}")
+            try {
+                if (isEditMode) {
+                    viewModel.updateBook(newBook)
+                    snackbar.showSnackbar(message = "Livre mis à jour: $title")
+                } else {
+                    viewModel.addBook(newBook)
+                    snackbar.showSnackbar(message = "Livre ajouté: $title")
                 }
-
-            } else {
-                try {
-                    snackbar.showSnackbar(message = "Ajout d'un nouveau livre: ${title}")
-                    viewModel.addBook(book)
-                } catch (e: Exception) {
-                    snackbar.showSnackbar(message = "Erreur d'Ajout d'un nouveau livre: ${title}")
-                }
-
+                onBackClick()
+            } catch (e: Exception) {
+                snackbar.showSnackbar(message = "Erreur: ${e.message}")
             }
-            title = ""
-            author = ""
-            publicationYear = ""
-            description = ""
-            state = BookState.INCONNU
-
-            onBackClick()
         }
-
     }
 
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(if (isEditMode) "Modifier un livre" else "Ajouter un livre") },
-            colors = TopAppBarColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                scrolledContainerColor = MaterialTheme.colorScheme.onPrimary,
-                actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            navigationIcon = {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Retour")
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (isEditMode) "Modifier un livre" else "Ajouter un livre") },
+                colors = TopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    scrolledContainerColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Retour")
+                    }
                 }
-            })
-    }, snackbarHost = { SnackbarHost(snackbar) }
-
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) }
     ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (isEditMode) {
-                book?.let { loadedBook ->
-                    // Afficher le formulaire avec les données chargées
-                    BookForm(title = title,
-                        onTitleChange = { title = it },
-                        author = author,
-                        onAuthorChange = { author = it },
-                        publicationYear = publicationYear,
-                        onPublicationYearChange = { publicationYear = it },
-                        description = description,
-                        onDescriptionChange = { description = it },
-                        state = state,
-                        onStateChange = { state = it },
-                        titleError = titleError,
-                        authorError = authorError,
-                        yearError = yearError,
-                        onSaveClick = { saveBook() },
-                        onCancelClick = onBackClick
-                    )
-                } ?:
-
-                // Afficher une progress bar si book est null
+            if (isEditMode && book == null) {
+                // Afficher une progress bar si book est null en mode édition
                 Box(
-                    modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
                     LoadingView()
-
                 }
-
             } else {
-                // Mode ajout - toujours afficher le formulaire vide
-                BookForm(title = title,
+                // Afficher le formulaire
+                BookForm(
+                    title = title,
                     onTitleChange = { title = it },
                     author = author,
                     onAuthorChange = { author = it },
@@ -244,6 +208,8 @@ fun AddEditBookScreen(
                     onDescriptionChange = { description = it },
                     state = state,
                     onStateChange = { state = it },
+                    isFavorite = isFavorite,
+                    onFavoriteChange = { isFavorite = it },
                     titleError = titleError,
                     authorError = authorError,
                     yearError = yearError,
@@ -254,7 +220,6 @@ fun AddEditBookScreen(
         }
     }
 }
-
 
 @Composable
 fun BookForm(
@@ -268,11 +233,13 @@ fun BookForm(
     onDescriptionChange: (String) -> Unit,
     state: BookState,
     onStateChange: (BookState) -> Unit,
+    isFavorite: Boolean,
+    onFavoriteChange: (Boolean) -> Unit,
     titleError: Boolean,
     authorError: Boolean,
     yearError: Boolean,
     onSaveClick: () -> Unit,
-    onCancelClick: () -> Unit
+    onCancelClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -288,6 +255,7 @@ fun BookForm(
             isError = titleError,
             labelError = "Le titre est obligatoire"
         )
+
         // Champ de l'auteur
         BasicInputField(
             value = author,
@@ -313,15 +281,16 @@ fun BookForm(
             label = { Text(text = "Description (optionnel)") },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp),
+                .height(150.dp),
             maxLines = Int.MAX_VALUE,
             keyboardOptions = KeyboardOptions.Default.copy(
                 keyboardType = KeyboardType.Text
             ),
             singleLine = false,
         )
+
         // Sélection de l'état du livre
-        Text("État du livre (optionnel):", fontSize = 20.sp)
+        Text("État du livre:", fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         Row(
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -330,11 +299,11 @@ fun BookForm(
                     .clickable { onStateChange(BookState.NEUF) }
                     .padding(end = 20.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = state == BookState.NEUF,
-                        onClick = { onStateChange(BookState.NEUF) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = state == BookState.NEUF,
+                        onClick = { onStateChange(BookState.NEUF) }
+                    )
                     Text("Neuf", modifier = Modifier.padding(start = 8.dp), fontSize = 15.sp)
                 }
             }
@@ -343,24 +312,44 @@ fun BookForm(
                     .clickable { onStateChange(BookState.ANCIEN) }
                     .padding(end = 20.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = state == BookState.ANCIEN,
-                        onClick = { onStateChange(BookState.ANCIEN) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = state == BookState.ANCIEN,
+                        onClick = { onStateChange(BookState.ANCIEN) }
+                    )
                     Text("Ancien", modifier = Modifier.padding(start = 8.dp), fontSize = 15.sp)
                 }
             }
+        }
+
+        // Case à cocher pour les favoris
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onFavoriteChange(!isFavorite) },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = isFavorite,
+                onCheckedChange = onFavoriteChange
+            )
+            Text(
+                text = "Marquer comme favori",
+                modifier = Modifier.padding(start = 8.dp),
+                fontSize = 15.sp
+            )
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
         // Boutons d'action
         Row(
-            modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             OutlinedButton(
-                onClick = onCancelClick, modifier = Modifier
+                onClick = onCancelClick,
+                modifier = Modifier
                     .weight(1f)
                     .padding(end = 8.dp)
             ) {
@@ -368,7 +357,8 @@ fun BookForm(
             }
 
             Button(
-                onClick = onSaveClick, modifier = Modifier
+                onClick = onSaveClick,
+                modifier = Modifier
                     .weight(1f)
                     .padding(start = 8.dp)
             ) {
@@ -377,5 +367,3 @@ fun BookForm(
         }
     }
 }
-
-

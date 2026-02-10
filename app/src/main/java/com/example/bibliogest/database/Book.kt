@@ -2,33 +2,39 @@ package com.example.bibliogest.database
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import androidx.room.TypeConverter
+import androidx.room.ForeignKey
+import com.example.bibliogest.database.Author
 
-@Entity(tableName = "books")
+@Entity(
+    tableName = "books",
+    foreignKeys = [
+        ForeignKey(
+            entity = Author::class,
+            parentColumns = ["authorId"],
+            childColumns = ["authorId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ]
+)
 data class Book(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
-
-    // Champs obligatoires
+    val authorId: Long? = null,
     val title: String,
-    val author: String,
     val publicationYear: Int? = null,
-    // Champ facultatif
     val description: String? = null,
-    // État du livre (Neuf ou Ancien)
-    val state: BookState = BookState.INCONNU
+    val state: BookState = BookState.INCONNU,
+    val isFavorite: Boolean = false
 )
 
 enum class BookState {
     NEUF, ANCIEN, INCONNU
 }
 
-@TypeConverter
-fun toBookState(stateName: String): BookState {
-    return BookState.valueOf(stateName)
-}
-
-@TypeConverter
 fun fromBookState(state: BookState): String {
-    return state.name
+    return when (state) {
+        BookState.NEUF -> "Neuf"
+        BookState.ANCIEN -> "Ancien"
+        BookState.INCONNU -> "Non spécifié"
+    }
 }
