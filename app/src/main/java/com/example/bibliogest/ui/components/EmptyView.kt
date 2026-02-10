@@ -10,7 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 @Composable
-fun EmptyView(paddingValues: PaddingValues) {
+fun EmptyView(
+    text : String,
+
+    paddingValues: PaddingValues) {
     // Afficher un message si la liste est vide
     Box(
         modifier = Modifier
