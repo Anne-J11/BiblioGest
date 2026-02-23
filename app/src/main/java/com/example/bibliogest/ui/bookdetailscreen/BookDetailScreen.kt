@@ -26,13 +26,23 @@ import com.example.bibliogest.model.BookViewModel
 import com.example.bibliogest.ui.components.LoadingView
 import kotlinx.coroutines.launch
 
+/**
+ * Écran de détail d'un livre
+ * Affiche toutes les informations du livre avec des actions (éditer, supprimer, favori)
+ *
+ * @param bookId ID du livre à afficher
+ * @param bookViewModel ViewModel pour gérer les livres
+ * @param onBackClick Callback pour retourner à l'écran précédent
+ * @param onEditClick Callback pour éditer le livre
+ * @param onAddAuthorClick Callback pour ajouter/modifier l'auteur
+ */
 @Composable
 fun BookDetailScreen(
     bookId: Int,
     bookViewModel: BookViewModel,
     onBackClick: () -> Unit,
     onEditClick: (Int) -> Unit,
-    onAddAuthorClick: () -> Unit  // Navigation vers AddAuthorScreen
+    onAddAuthorClick: (Int, String) -> Unit  // (bookId, authorName)
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -66,6 +76,7 @@ fun BookDetailScreen(
                             onClick = {
                                 coroutineScope.launch {
                                     bookViewModel.toggleFavorite(currentBook)
+                                    // Recharger le livre pour voir le changement
                                     book = bookViewModel.getBookById(bookId)
                                 }
                             }
@@ -161,6 +172,7 @@ fun BookDetailScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
 
+                                // Badge favori
                                 if (currentBook.isFavorite) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Surface(
@@ -187,18 +199,52 @@ fun BookDetailScreen(
                     }
                 }
 
-                // Bouton pour ajouter un auteur
-                Button(
-                    onClick = onAddAuthorClick,
-                    modifier = Modifier.fillMaxWidth()
+                // Section Auteur avec bouton Ajouter/Modifier
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Person,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Ajouter un auteur")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(text = "✍️ ", fontSize = 20.sp)
+                                Text(
+                                    text = "Auteur",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = currentBook.author,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        // Bouton "Modifier l'auteur" (devient "Ajouter" si pas d'authorId)
+                        IconButton(
+                            onClick = {
+                                onAddAuthorClick(bookId, currentBook.author)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = if (currentBook.authorId != null)
+                                    "Modifier l'auteur"
+                                else
+                                    "Ajouter un auteur",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
 
                 // Année de publication
@@ -261,6 +307,9 @@ fun BookDetailScreen(
     }
 }
 
+/**
+ * Composant réutilisable pour afficher une information du livre
+ */
 @Composable
 fun InfoCard(
     icon: String,

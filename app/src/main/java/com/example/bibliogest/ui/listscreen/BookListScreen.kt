@@ -5,14 +5,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,12 +16,21 @@ import com.example.bibliogest.model.BookViewModel
 import com.example.bibliogest.ui.components.BookItem
 import com.example.bibliogest.ui.components.EmptyView
 
+/**
+ * Écran principal affichant la liste de tous les livres
+ *
+ * @param viewModel ViewModel contenant les données des livres
+ * @param onBookClick Callback appelé lors du clic sur un livre
+ * @param onAddClick Callback pour ajouter un nouveau livre
+ * @param onFavoritesClick Callback pour afficher les favoris
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookListScreen(
     viewModel: BookViewModel,
     onBookClick: (Int) -> Unit,
-    onAddClick: () -> Unit
+    onAddClick: () -> Unit,
+    onFavoritesClick: () -> Unit
 ) {
     val books by viewModel.books.collectAsState()
 
@@ -35,13 +38,20 @@ fun BookListScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Ma Bibliothèque") },
-                colors = TopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    scrolledContainerColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                actions = {
+                    // Bouton pour accéder aux favoris
+                    IconButton(onClick = onFavoritesClick) {
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = "Favoris"
+                        )
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -59,7 +69,7 @@ fun BookListScreen(
                 onAddClick = onAddClick
             )
         } else {
-            // Afficher la liste des livres
+            // Affichage de la liste des livres
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
